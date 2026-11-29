@@ -1,0 +1,22 @@
+name: فحص
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          # always the newest stable Go: its security fixes go into every build (go.mod only sets the minimum)
+          go-version: stable
+          check-latest: true
+      - run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - run: go vet ./...
+      - run: go test ./...
+      - run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet ./...
+      - run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o /dev/null .

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1D1A26"/><stop offset="1" stop-color="#0A090E"/>
+    </linearGradient>
+    <linearGradient id="fire" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF4D6D"/><stop offset=".55" stop-color="#FF6A2B"/><stop offset="1" stop-color="#FFB224"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".75" cy=".85" r=".7">
+      <stop offset="0" stop-color="#FF6A2B" stop-opacity=".45"/><stop offset="1" stop-color="#FF6A2B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="64" fill="url(#bg)"/>
+  <rect x="8" y="8" width="240" height="240" rx="64" fill="url(#glow)"/>
+  <rect x="9.5" y="9.5" width="237" height="237" rx="62.5" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="3"/>
+  <!-- play button with a download arrow inside -->
+  <path d="M78 58 Q78 36 98 47 L204 112 Q222 128 204 144 L98 209 Q78 220 78 198 Z" fill="url(#fire)" stroke="url(#fire)" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M118 92 L118 150" stroke="#0F0D14" stroke-width="17" stroke-linecap="round"/>
+  <path d="M94 128 L118 154 L142 128" fill="none" stroke="#0F0D14" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,80 @@
+name: إصدار جديد
+
+# ينشر إصداراً تلقائياً عندما يتغيّر ملف VERSION على main (أو عند رفع وسم v*، أو تشغيله يدوياً).
+# البرامج المثبتة تكتشف الإصدار الجديد خلال ساعة وتحدّث نفسها.
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          check-latest: true
+
+      - name: تحديد رقم الإصدار
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; else TAG="v$(tr -d ' \r\n' < VERSION)"; fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx YTDrop.exe; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: الفحص والاختبارات
+        if: steps.v.outputs.skip != 'true'
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test ./...
+
+      - name: الأيقونة ومعلومات الإصدار
+        if: steps.v.outputs.skip != 'true'
+        run: python3 tools/winres.py "${{ steps.v.outputs.version }}"
+
+      - name: البناء
+        if: steps.v.outputs.skip != 'true'
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          LD="-s -w -X main.Version=${{ steps.v.outputs.version }} -X main.UpdateRepo=${{ github.repository }}"
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui $LD" -o dist/YTDrop.exe .
+          rm -f rsrc_windows_amd64.syso
+          GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "$LD" -o dist/ytdrop-linux-amd64 .
+          GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "$LD" -o dist/ytdrop-macos-arm64 .
+          cd dist
+          sha256sum YTDrop.exe ytdrop-linux-amd64 ytdrop-macos-arm64 > checksums.txt
+          cat checksums.txt
+
+      - name: نشر الإصدار
+        if: steps.v.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            NOTES=$(cat RELEASE_NOTES.md 2>/dev/null || true)
+            [ -z "$NOTES" ] && NOTES="إصدار $TAG"
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "YTDrop $TAG" --notes "$NOTES"
+          fi
+          gh release upload "$TAG" dist/YTDrop.exe dist/ytdrop-linux-amd64 dist/ytdrop-macos-arm64 dist/checksums.txt --clobber

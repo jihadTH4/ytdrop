@@ -1,0 +1,4 @@
+dist/
+*.exe
+/ytdrop
+*.syso.tmp
