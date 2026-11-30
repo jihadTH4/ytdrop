@@ -23,6 +23,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -33,7 +34,10 @@ var (
 	httpClient = &http.Client{Timeout: 60 * time.Second}
 )
 
-const exeName = "YTDrop.exe"
+const (
+	exeName   = "YTDrop.exe"
+	setupName = "YTDrop-Setup.exe"
+)
 
 func ghAPI() string {
 	if v := os.Getenv("YTDROP_GH_API"); v != "" {
@@ -58,6 +62,7 @@ type ReleaseInfo struct {
 	Published string `json:"published"`
 	exeURL    string
 	sumURL    string
+	setupURL  string
 }
 
 type UpdateState struct {
@@ -69,7 +74,8 @@ type UpdateState struct {
 	LastCheck   int64        `json:"lastCheck"`
 	JustUpdated string       `json:"justUpdated"`
 	Notes       string       `json:"notes"`
-	CanSelf     bool         `json:"canSelf"` // this build can replace itself (Windows)
+	CanSelf     bool         `json:"canSelf"`    // this build can replace itself (Windows)
+	NeedsAdmin  bool         `json:"needsAdmin"` // installed for all users: Windows asks permission to update
 }
 
 var (
@@ -82,6 +88,7 @@ func getUpdateState() UpdateState {
 	defer updMu.Unlock()
 	u := upd
 	u.CanSelf = runtime.GOOS == "windows" || os.Getenv("YTDROP_GH_API") != ""
+	u.NeedsAdmin = needsAdmin()
 	return u
 }
 
@@ -163,6 +170,8 @@ func checkUpdate() (*ReleaseInfo, error) {
 			info.exeURL = a.URL
 		case "checksums.txt":
 			info.sumURL = a.URL
+		case strings.ToLower(setupName):
+			info.setupURL = a.URL
 		}
 	}
 	return finishCheck(info)
@@ -193,7 +202,7 @@ func latestFromWeb(repo string) (*ReleaseInfo, error) {
 	}
 	dl := base + "/releases/download/" + tag + "/"
 	info := &ReleaseInfo{Version: strings.TrimPrefix(tag, "v"), URL: base + "/releases/tag/" + tag,
-		exeURL: dl + exeName, sumURL: dl + "checksums.txt"}
+		exeURL: dl + exeName, sumURL: dl + "checksums.txt", setupURL: dl + setupName}
 	if r, err := httpClient.Get("https://raw.githubusercontent.com/" + repo + "/" + tag + "/RELEASE_NOTES.md"); err == nil {
 		if r.StatusCode == 200 {
 			b, _ := io.ReadAll(io.LimitReader(r.Body, 64<<10))
@@ -204,7 +213,11 @@ func latestFromWeb(repo string) (*ReleaseInfo, error) {
 	return info, nil
 }
 
+// latestSeen is the newest published release from the last check, even when it isn't newer than this copy.
+var latestSeen atomic.Pointer[ReleaseInfo]
+
 func finishCheck(info *ReleaseInfo) (*ReleaseInfo, error) {
+	latestSeen.Store(info)
 	if !newerVersion(info.Version, Version) {
 		setUpd(func(u *UpdateState) { u.Available = nil; u.Error = "" })
 		return nil, nil
@@ -293,6 +306,17 @@ func applyUpdate() error {
 		return err
 	}
 
+	if setupInstalled() && info.setupURL != "" {
+		setup, err := fetchVerified(info, info.setupURL, setupName)
+		if err != nil {
+			return fail(err)
+		}
+		log.Println("updating through the installer", Version, "->", info.Version)
+		setUpd(func(u *UpdateState) { u.Progress = 100 })
+		go runSetupAndExit(setup, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/from="+Version)
+		return nil
+	}
+
 	dir := filepath.Join(dataDir, "update")
 	os.RemoveAll(dir)
 	os.MkdirAll(dir, 0o755)
@@ -339,6 +363,81 @@ func applyUpdate() error {
 	setUpd(func(u *UpdateState) { u.Progress = 100 })
 	go restartInto(exe, "--wait-port", "--reopen", "--updated-from="+Version)
 	return nil
+}
+
+// fetchVerified downloads one release file into the data folder and checks it against checksums.txt.
+func fetchVerified(info *ReleaseInfo, url, name string) (string, error) {
+	dir := filepath.Join(dataDir, "update")
+	os.RemoveAll(dir)
+	os.MkdirAll(dir, 0o755)
+	dst, sums := filepath.Join(dir, name), filepath.Join(dir, "checksums.txt")
+	if err := downloadTo(info.sumURL, sums, nil); err != nil {
+		return "", err
+	}
+	if err := downloadTo(url, dst, &progressWriter{}); err != nil {
+		return "", err
+	}
+	b, _ := os.ReadFile(sums)
+	want, _ := hashFor(string(b), name)
+	got, _ := fileSHA256(dst)
+	if want == "" || got != want {
+		os.Remove(dst)
+		return "", errors.New("فشل التحقق من سلامة ملف التحديث، لم يتم التثبيت")
+	}
+	return dst, nil
+}
+
+// runSetupAndExit pauses downloads, starts the installer and quits so it can replace the program.
+// The installer opens YTDrop again when it finishes.
+func runSetupAndExit(setup string, args ...string) {
+	time.Sleep(500 * time.Millisecond)
+	exiting.Store(true)
+	stopAllForExit()
+	if httpSrv != nil {
+		httpSrv.Close()
+	}
+	if err := startDetached(setup, args...); err != nil {
+		log.Println("installer:", err)
+		setUpd(func(u *UpdateState) {
+			u.Installing = false
+			u.Error = "تعذر تشغيل برنامج التثبيت"
+		})
+		exiting.Store(false)
+		return
+	}
+	os.Exit(0)
+}
+
+// setupInstalled: YTDrop-Setup.exe put the program here (its uninstaller sits beside it).
+func setupInstalled() bool {
+	exe, err := os.Executable()
+	if err != nil {
+		return false
+	}
+	return fileExists(filepath.Join(filepath.Dir(exe), "unins000.exe"))
+}
+
+var (
+	adminOnce sync.Once
+	adminNeed bool
+)
+
+// needsAdmin: the program folder is not writable for this user (installed in Program Files for everyone).
+func needsAdmin() bool {
+	adminOnce.Do(func() {
+		exe, err := os.Executable()
+		if err != nil {
+			return
+		}
+		f, err := os.CreateTemp(filepath.Dir(exe), ".write-test-*")
+		if err != nil {
+			adminNeed = true
+			return
+		}
+		f.Close()
+		os.Remove(f.Name())
+	})
+	return adminNeed
 }
 
 // stopAllForExit pauses running downloads (yt-dlp keeps the .part, the next start continues it).
@@ -408,6 +507,21 @@ func afterUpdate(from string) {
 
 // installSelf copies the program to a fixed folder and adds Start-menu and desktop shortcuts.
 func installSelf() error {
+	if runtime.GOOS == "windows" {
+		checkUpdate()
+		// the real installer registers YTDrop in Windows "Installed apps" with an uninstaller
+		if info := latestSeen.Load(); info != nil && info.setupURL != "" && info.sumURL != "" {
+			if setup, err := fetchVerified(info, info.setupURL, setupName); err == nil {
+				go runSetupAndExit(setup, "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/from="+Version)
+				return nil
+			}
+		}
+	}
+	return copySelf()
+}
+
+// copySelf is the offline fallback: copy the program to a fixed folder and add shortcuts.
+func copySelf() error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -439,7 +553,7 @@ func isInstalled() bool {
 	if err != nil {
 		return false
 	}
-	return strings.EqualFold(filepath.Clean(filepath.Dir(exe)), filepath.Clean(installDir()))
+	return setupInstalled() || strings.EqualFold(filepath.Clean(filepath.Dir(exe)), filepath.Clean(installDir()))
 }
 
 // updateLoop checks shortly after start and then every hour; installs when nothing is downloading.
@@ -449,7 +563,7 @@ func updateLoop() {
 		info, err := checkUpdate()
 		if err == nil && info != nil {
 			c := getConfig()
-			if c.AutoUpdate && getUpdateState().CanSelf {
+			if st := getUpdateState(); c.AutoUpdate && st.CanSelf && !st.NeedsAdmin {
 				for activeCount() > 0 { // never in the middle of a download
 					time.Sleep(30 * time.Second)
 				}

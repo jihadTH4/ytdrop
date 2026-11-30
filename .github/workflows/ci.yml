@@ -20,3 +20,18 @@ jobs:
       - run: go test ./...
       - run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet ./...
       - run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o /dev/null .
+
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          check-latest: true
+      - name: Build YTDrop.exe
+        shell: bash
+        run: CGO_ENABLED=0 go build -ldflags "-H windowsgui" -o dist/YTDrop.exe .
+      - name: Build the installer
+        shell: pwsh
+        run: ./installer/build.ps1 -Version 0.0.0

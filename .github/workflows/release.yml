@@ -19,6 +19,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.v.outputs.skip }}
+      tag: ${{ steps.v.outputs.tag }}
+      version: ${{ steps.v.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,7 +41,7 @@ jobs:
           if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; else TAG="v$(tr -d ' \r\n' < VERSION)"; fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
-          if gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx YTDrop.exe; then
+          if gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx YTDrop-Setup.exe; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -62,19 +66,54 @@ jobs:
           rm -f rsrc_windows_amd64.syso
           GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "$LD" -o dist/ytdrop-linux-amd64 .
           GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "$LD" -o dist/ytdrop-macos-arm64 .
-          cd dist
-          sha256sum YTDrop.exe ytdrop-linux-amd64 ytdrop-macos-arm64 > checksums.txt
-          cat checksums.txt
 
-      - name: نشر الإصدار
+      - uses: actions/upload-artifact@v4
         if: steps.v.outputs.skip != 'true'
+        with:
+          name: binaries
+          path: dist/
+
+  # برنامج التثبيت يُبنى على ويندوز (Inno Setup)
+  setup:
+    needs: build
+    if: needs.build.outputs.skip != 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: binaries
+          path: dist
+      - name: بناء YTDrop-Setup.exe
+        shell: pwsh
+        run: ./installer/build.ps1 -Version "${{ needs.build.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup
+          path: dist/YTDrop-Setup.exe
+
+  publish:
+    needs: [build, setup]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: البصمات
+        run: |
+          cd dist
+          sha256sum YTDrop-Setup.exe YTDrop.exe ytdrop-linux-amd64 ytdrop-macos-arm64 > checksums.txt
+          cat checksums.txt
+      - name: نشر الإصدار
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.v.outputs.tag }}
+          TAG: ${{ needs.build.outputs.tag }}
         run: |
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             NOTES=$(cat RELEASE_NOTES.md 2>/dev/null || true)
             [ -z "$NOTES" ] && NOTES="إصدار $TAG"
             gh release create "$TAG" --target "$GITHUB_SHA" --title "YTDrop $TAG" --notes "$NOTES"
           fi
-          gh release upload "$TAG" dist/YTDrop.exe dist/ytdrop-linux-amd64 dist/ytdrop-macos-arm64 dist/checksums.txt --clobber
+          gh release upload "$TAG" dist/YTDrop-Setup.exe dist/YTDrop.exe dist/ytdrop-linux-amd64 dist/ytdrop-macos-arm64 dist/checksums.txt --clobber

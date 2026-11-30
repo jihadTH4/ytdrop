@@ -30,9 +30,17 @@ func main() {
 	waitPort := flag.Bool("wait-port", false, "wait for the previous copy to release the port")
 	updatedFrom := flag.String("updated-from", "", "previous version, set by the updater")
 	showVersion := flag.Bool("version", false, "print the version and exit")
+	quit := flag.Bool("quit", false, "close the running copy (used by the uninstaller)")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(Version)
+		return
+	}
+	if *quit {
+		base := "http://127.0.0.1:" + strconv.Itoa(*port) + "/"
+		if _, ok := pingRunning(base); ok {
+			stopRunning(base)
+		}
 		return
 	}
 	if err := initDataDir(); err != nil {
