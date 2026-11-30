@@ -343,6 +343,7 @@ main { padding: 6px clamp(16px, 4vw, 40px) 140px; }
 /* ================= responsive ================= */
 @media (max-width: 980px) {
   .composer { grid-template-columns: 1fr; }
+  .steps { order: 0; }
   .media { position: static; display: grid; grid-template-columns: 240px 1fr; }
   .media .ph { aspect-ratio: auto; min-height: 100%; }
 }

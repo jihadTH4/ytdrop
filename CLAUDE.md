@@ -46,4 +46,8 @@ Other hooks: `YTDROP_TOOLS_BASE`, `YTDROP_INSTALL_DIR`.
    `checksums.txt`, and publishes release `v<VERSION>`. Installed copies update themselves.
 3. Confirm: `gh run list -R jihadTH4/ytdrop` and `gh api repos/jihadTH4/ytdrop/releases/latest`.
 
+Landing page: `site/` (single static `index.html` + `shots/*.webp`, no external fonts). Pushing changes to
+`site/` on main runs `.github/workflows/pages.yml`, which publishes it to the `gh-pages` branch →
+https://jihadth4.github.io/ytdrop/. Download buttons use `/releases/latest/download/...`, so they never need editing.
+
 Icon/resources: `python3 tools/winres.py` regenerates `rsrc_windows_amd64.syso` and `assets/icon.ico`.

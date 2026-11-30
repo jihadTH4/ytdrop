@@ -4,6 +4,7 @@
 
 <h1 align="center">YTDrop – منزّل يوتيوب</h1>
 <p align="center">نزّل فيديوهات يوتيوب بالجودة التي تختارها، مع الترجمة التي تريدها، في المجلد الذي تحدده.</p>
+<p align="center"><a href="https://jihadth4.github.io/ytdrop/"><b>الصفحة التعريفية ←</b></a></p>
 
 ## التنزيل
 
