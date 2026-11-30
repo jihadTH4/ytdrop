@@ -164,10 +164,10 @@ footer a { color: var(--ink-2); }
   <h1>الصق الرابط.<br><span class="grad">والباقي علينا.</span></h1>
   <p class="lead">YTDrop ينزّل فيديوهات وقوائم تشغيل يوتيوب بالجودة التي تختارها حتى 4K، مع الترجمة بالعربية أو أي لغة، في المجلد الذي تريده.</p>
   <div class="cta">
-    <a class="btn fire big dl-win" href="https://github.com/jihadTH4/ytdrop/releases/latest/download/YTDrop.exe"><svg class="icon"><use href="#i-windows"/></svg>تنزيل لويندوز</a>
+    <a class="btn fire big dl-win" href="https://github.com/jihadTH4/ytdrop/releases/latest/download/YTDrop-Setup.exe"><svg class="icon"><use href="#i-windows"/></svg>تنزيل لويندوز</a>
     <a class="btn big" href="#how">شاهد كيف يعمل</a>
   </div>
-  <div class="meta" id="meta">ويندوز 10 و 11 · ملف واحد، بلا تعقيد</div>
+  <div class="meta" id="meta">ويندوز 10 و 11 · برنامج تثبيت عادي مع إلغاء تثبيت</div>
   <div class="shot"><div class="chrome"><i></i><i></i><i></i></div>
     <img src="shots/video.webp" width="1380" height="860" alt="واجهة YTDrop: اختيار الجودة والترجمة لفيديو">
   </div>
@@ -201,16 +201,17 @@ footer a { color: var(--ink-2); }
 <section id="download"><div class="wrap">
   <div class="dl">
     <h2>جاهز؟ <span class="grad">نزّله الآن</span></h2>
-    <p>ملف واحد. شغّله، وسيعرض عليك تثبيته مع اختصار على سطح المكتب.</p>
-    <a class="btn fire big dl-win" href="https://github.com/jihadTH4/ytdrop/releases/latest/download/YTDrop.exe"><svg class="icon"><use href="#i-windows"/></svg>تنزيل YTDrop لويندوز</a>
+    <p>برنامج تثبيت عادي: يضع YTDrop في مجلد البرامج، مع اختصار على سطح المكتب وقائمة ابدأ، ويظهر في «التطبيقات المثبتة» لإلغاء تثبيته متى شئت.</p>
+    <a class="btn fire big dl-win" href="https://github.com/jihadTH4/ytdrop/releases/latest/download/YTDrop-Setup.exe"><svg class="icon"><use href="#i-windows"/></svg>تنزيل YTDrop لويندوز</a>
     <div class="meta" id="meta2"></div>
     <div class="others">متوفر أيضاً:
+      <a class="btn sm" href="https://github.com/jihadTH4/ytdrop/releases/latest/download/YTDrop.exe">نسخة محمولة بلا تثبيت</a>
       <a class="btn sm" href="https://github.com/jihadTH4/ytdrop/releases/latest/download/ytdrop-macos-arm64">macOS (Apple Silicon)</a>
       <a class="btn sm" href="https://github.com/jihadTH4/ytdrop/releases/latest/download/ytdrop-linux-amd64">Linux</a>
       <a class="btn sm" href="https://github.com/jihadTH4/ytdrop/releases"><svg class="icon"><use href="#i-github"/></svg>كل الإصدارات</a>
     </div>
     <div class="note"><b>عند التشغيل لأول مرة:</b> قد يظهر تحذير ويندوز «Windows protected your PC» لأن البرنامج جديد وغير موقّع رقمياً. اضغط <b>More info</b> ثم <b>Run anyway</b>. يحدث هذا مرة واحدة فقط.</div>
-    <div class="req"><span>ويندوز 10 أو 11 · <bdi>64-bit</bdi></span><span>حوالي 8 ميغابايت</span><span>يُجهّز أدوات التنزيل تلقائياً في أول استخدام</span></div>
+    <div class="req"><span>ويندوز 10 أو 11 · <bdi>64-bit</bdi></span><span>حوالي 4 ميغابايت</span><span>يُجهّز أدوات التنزيل تلقائياً في أول استخدام</span></div>
   </div>
 </div></section>
 
@@ -219,7 +220,9 @@ footer a { color: var(--ink-2); }
   <div class="faq">
     <details><summary>هل البرنامج مجاني؟</summary><p>نعم، مجاني بالكامل وبدون إعلانات أو اشتراكات، وكوده مفتوح على GitHub.</p></details>
     <details><summary>لماذا يظهر تحذير من ويندوز عند التشغيل؟</summary><p>ويندوز يحذّر من أي برنامج جديد لم يُوقَّع بشهادة مدفوعة. اضغط More info ثم Run anyway. البرنامج يعمل على جهازك فقط ولا يرسل بياناتك لأي مكان.</p></details>
-    <details><summary>أين تُحفظ الفيديوهات؟</summary><p>افتراضياً في مجلد YTDrop داخل مجلد التنزيلات، ويمكنك اختيار أي مجلد آخر لكل تنزيل أو تغيير المجلد الافتراضي من الإعدادات.</p></details>
+    <details><summary>أين تُحفظ الفيديوهات وبياناتي؟</summary><p>الفيديوهات افتراضياً في مجلد YTDrop داخل مجلد التنزيلات، ويمكنك اختيار أي مجلد آخر. أما الإعدادات وقائمة التنزيلات فمحفوظة منفصلة في <bdi>AppData\YTDrop</bdi>، فلا تضيع عند تحديث البرنامج أو إعادة تثبيته.</p></details>
+    <details><summary>كيف ألغي تثبيت البرنامج؟</summary><p>من إعدادات ويندوز ← التطبيقات ← التطبيقات المثبتة، ابحث عن YTDrop واضغط «إلغاء التثبيت». سيسألك إن كنت تريد حذف الإعدادات أيضاً، والفيديوهات التي نزّلتها لا تُحذف أبداً.</p></details>
+    <details><summary>ما الفرق بين برنامج التثبيت والنسخة المحمولة؟</summary><p>برنامج التثبيت هو الطريقة المعتادة وننصح بها. النسخة المحمولة ملف واحد يعمل مباشرة بلا تثبيت، مناسبة للتجربة السريعة أو للتشغيل من فلاشة.</p></details>
     <details><summary>كيف أحصل على الترجمة العربية لفيديو إنجليزي؟</summary><p>فعّل «أضف ترجمة» واختر العربية من الترجمة التلقائية. يوتيوب يترجم الفيديو آلياً، ويحفظها البرنامج كملف ترجمة بجانب الفيديو أو داخله.</p></details>
     <details><summary>بعض الفيديوهات تطلب تسجيل الدخول، ماذا أفعل؟</summary><p>للفيديوهات المقيدة بالعمر، اختر متصفحك من الإعدادات في قسم «حساب يوتيوب»، فيستخدم البرنامج تسجيل دخولك الموجود في المتصفح على جهازك.</p></details>
     <details><summary>هل أحتاج لتنزيل التحديثات بنفسي؟</summary><p>لا. البرنامج يتحقق من وجود إصدار جديد ويثبّته تلقائياً عندما لا يكون هناك تنزيل جارٍ.</p></details>
@@ -236,7 +239,7 @@ footer a { color: var(--ink-2); }
 // show the current version and file size from GitHub (the buttons work without it)
 fetch("https://api.github.com/repos/jihadTH4/ytdrop/releases/latest").then(r => r.ok ? r.json() : null).then(rel => {
   if (!rel) return;
-  const exe = (rel.assets || []).find(a => a.name === "YTDrop.exe");
+  const exe = (rel.assets || []).find(a => a.name === "YTDrop-Setup.exe") || (rel.assets || []).find(a => a.name === "YTDrop.exe");
   const mb = exe ? (exe.size / 1048576).toFixed(1) + " MB" : "";
   const d = new Date(rel.published_at).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" });
   const txt = `الإصدار <span>${rel.tag_name.replace(/^v/, "")}</span>${mb ? ` · <span>${mb}</span>` : ""} · ${d}`;

@@ -137,7 +137,7 @@ function renderBanners() {
   const u = st.update || {}, out = [];
   const ban = (icon, title, sub, btns = "") => `<div class="banner"><span class="bi">${ic(icon)}</span><div class="grow"><b>${title}</b><small>${sub}</small></div>${btns}</div>`;
   if (u.installing) out.push(ban("refresh", `جارٍ تثبيت التحديث ${esc(u.available && u.available.version)}… ${u.progress || 0}%`, "سيُعاد فتح البرنامج وتُستكمل التنزيلات تلقائياً"));
-  else if (u.available) out.push(ban("sparkles", `إصدار جديد: ${esc(u.available.version)}`, st.config.autoUpdate && u.canSelf ? "سيُثبَّت تلقائياً بعد انتهاء التنزيلات الجارية" : "التحديث بضغطة واحدة", `<button class="btn fire sm" data-act="update-apply">تحديث الآن</button>`));
+  else if (u.available) out.push(ban("sparkles", `إصدار جديد: ${esc(u.available.version)}`, u.needsAdmin ? "البرنامج مثبت لكل المستخدمين، فسيطلب ويندوز الإذن للتحديث" : st.config.autoUpdate && u.canSelf ? "سيُثبَّت تلقائياً بعد انتهاء التنزيلات الجارية" : "التحديث بضغطة واحدة", `<button class="btn fire sm" data-act="update-apply">تحديث الآن</button>`));
   if (st.os === "windows" && !st.installed && st.canInstall && !st.config.hideInstall)
     out.push(ban("install", "ثبّت YTDrop على جهازك", "اختصار على سطح المكتب وقائمة ابدأ، ومكان ثابت يتحدث فيه تلقائياً", `<button class="btn fire sm" data-act="install">تثبيت</button><button class="btn ghost sm" data-act="hide-install">لاحقاً</button>`));
   const t = st.tools || {};

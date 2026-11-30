@@ -13,7 +13,13 @@ words, without code unless he asks.
 - `probe.go` — `yt-dlp -J` → qualities with size estimates, written/auto subtitles (Arabic names, `Alt` for search), playlist entries.
 - `jobs.go` — queue persisted in `jobs.json`, scheduler (parallel 1–3), pause/resume/cancel via `.part`
   files, `buildArgs` builds the yt-dlp command. Subtitle failure → retry without subs; 403/nsig → refresh yt-dlp and retry.
-- `update.go` — self-update from GitHub Releases (`YTDrop.exe` + `checksums.txt`), waits until no download runs.
+- `update.go` — self-update from GitHub Releases, verified with `checksums.txt`, waits until no download runs.
+  Installed by Setup (`unins000.exe` beside the exe) → downloads `YTDrop-Setup.exe` and runs it silently
+  (`/VERYSILENT ... /from=<old version>`), then quits; the installer reopens the app. Portable copy → swaps the exe.
+  All-users installs (folder not writable) don't auto-update: the banner asks, and Windows shows a permission prompt.
+- `installer/` — Inno Setup script (`ytdrop.iss`, UTF-8 with BOM) and `build.ps1`. Per-user by default
+  (`%LOCALAPPDATA%\Programs\YTDrop`, same folder the old in-app install used), optional Program Files.
+  Uninstaller runs `YTDrop.exe --quit`, removes the autostart value and offers to delete `%AppData%\YTDrop`.
 - `platform_*.go` — folder picker, open/reveal, toast, autostart, shortcuts, install dir.
 - `web/` — `index.html` (shell + SVG icon sprite), `style.css` ("Ember" design: dark default, fire
   gradient, light theme via `data-theme`), `app.js` (vanilla JS, renders from state polled every 1s).
@@ -42,8 +48,8 @@ Other hooks: `YTDROP_TOOLS_BASE`, `YTDROP_INSTALL_DIR`.
 
 ## Releasing
 1. Bump `VERSION` (e.g. 1.0.1) and write Arabic notes in `RELEASE_NOTES.md`.
-2. Push to `main`. `.github/workflows/release.yml` tests, builds `YTDrop.exe` (+ Linux/macOS) and
-   `checksums.txt`, and publishes release `v<VERSION>`. Installed copies update themselves.
+2. Push to `main`. `.github/workflows/release.yml` tests, builds `YTDrop.exe` (+ Linux/macOS), builds
+   `YTDrop-Setup.exe` on a Windows runner, writes `checksums.txt`, and publishes release `v<VERSION>`. Installed copies update themselves.
 3. Confirm: `gh run list -R jihadTH4/ytdrop` and `gh api repos/jihadTH4/ytdrop/releases/latest`.
 
 Landing page: `site/` (single static `index.html` + `shots/*.webp`, no external fonts). Pushing changes to

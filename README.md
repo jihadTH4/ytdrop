@@ -8,7 +8,7 @@
 
 ## التنزيل
 
-- **ويندوز**: [YTDrop.exe](../../releases/latest/download/YTDrop.exe)
+- **ويندوز**: [YTDrop-Setup.exe](../../releases/latest/download/YTDrop-Setup.exe) (برنامج تثبيت، يُنصح به) · أو [نسخة محمولة بلا تثبيت](../../releases/latest/download/YTDrop.exe)
 - لينكس: [ytdrop-linux-amd64](../../releases/latest/download/ytdrop-linux-amd64) · ماك (Apple Silicon): [ytdrop-macos-arm64](../../releases/latest/download/ytdrop-macos-arm64)
 
 تنزّله مرة واحدة فقط، وبعدها يحدّث نفسه تلقائياً. عند أول تشغيل اضغط «تثبيت» ليضع اختصاراً على سطح المكتب.
