@@ -92,6 +92,7 @@ func main() {
 
 	loadConfig()
 	loadJobs()
+	go func() { defaultDownloadDir(); getAutostart() }() // warm the slow system lookups before the page asks
 	afterUpdate(*updatedFrom)
 	go saverLoop()
 	go scheduler()

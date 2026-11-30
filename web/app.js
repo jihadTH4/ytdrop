@@ -82,19 +82,44 @@ function render(force, animate) {
   if (force || v !== last.view) {
     last.view = v;
     const el = $("#view");
-    el.innerHTML = v;
-    if (animate) { el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); }
+    if (animate) { el.innerHTML = v; el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); }
+    else patch(el, v);
   }
   const f = S.view === "home" && S.probe && S.pick && !S.probing ? fabHTML() : "";
-  if (f !== last.fab) { last.fab = f; $("#fab-slot").innerHTML = f; }
+  // patch when already shown so the slide-in animations don't replay on every click
+  const put = (el, html) => { if (html && el.firstElementChild) patch(el, html); else el.innerHTML = html; };
+  if (f !== last.fab) { last.fab = f; put($("#fab-slot"), f); }
   const d = S.drawer ? drawerHTML() : "";
   if (force || d !== last.drawer) {
-    const sc = $(".drawer") ? $(".drawer").scrollTop : 0;
-    last.drawer = d; $("#drawer-slot").innerHTML = d;
-    if ($(".drawer")) $(".drawer").scrollTop = sc;
+    last.drawer = d; put($("#drawer-slot"), d);
   }
   if (id) { const n = document.getElementById(id); if (n && n !== document.activeElement) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) { /* not a text input */ } } }
   renderChrome();
+}
+
+// patch updates only what changed (a percentage, a button) instead of rebuilding the whole page:
+// pictures are not reloaded and nothing flickers while downloads tick every second.
+const tpl = document.createElement("template");
+const badImg = new Set(); // pictures that failed once are left out of later updates
+function patch(el, html) {
+  tpl.innerHTML = html;
+  tpl.content.querySelectorAll("img").forEach((i) => { if (badImg.has(i.getAttribute("src"))) i.remove(); });
+  morph(el, tpl.content);
+}
+function morph(cur, next) {
+  const a = cur.childNodes, b = [...next.childNodes];
+  for (let i = 0; i < b.length; i++) {
+    const n = b[i], c = a[i];
+    if (!c) { cur.appendChild(n); continue; }
+    if (c.nodeType !== n.nodeType || c.nodeName !== n.nodeName) { cur.replaceChild(n, c); continue; }
+    if (n.nodeType === 3) { if (c.nodeValue !== n.nodeValue) c.nodeValue = n.nodeValue; continue; }
+    if (n.nodeType !== 1) continue;
+    for (const at of [...c.attributes]) if (!n.hasAttribute(at.name)) c.removeAttribute(at.name);
+    for (const at of n.attributes) if (c.getAttribute(at.name) !== at.value) c.setAttribute(at.name, at.value);
+    if (c.tagName === "INPUT") { if (c !== document.activeElement && c.value !== n.value) c.value = n.value; continue; }
+    morph(c, n);
+  }
+  while (a.length > b.length) cur.removeChild(cur.lastChild);
 }
 
 function renderChrome() {
@@ -531,7 +556,7 @@ document.addEventListener("keydown", (ev) => {
   if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "v" && S.view === "home" && document.activeElement.tagName !== "INPUT") { const u = $("#url"); if (u) u.focus(); }
 });
 // a picture that can't load (offline, removed video) is hidden instead of a broken icon
-document.addEventListener("error", (ev) => { if (ev.target.tagName === "IMG") ev.target.style.display = "none"; }, true);
+document.addEventListener("error", (ev) => { if (ev.target.tagName === "IMG") { badImg.add(ev.target.getAttribute("src")); ev.target.style.display = "none"; } }, true);
 window.addEventListener("resize", renderChrome);
 
 // after an update or install the engine restarts: reload when the new one answers
@@ -558,10 +583,20 @@ async function refresh() {
   } catch (e) { /* engine restarting */ }
 }
 
-(async function init() {
-  await refresh();
-  applyTheme(cfg().theme || "dark");
-  render(true, true);
-  setInterval(refresh, 1000);
+// poll fast only while something is downloading or being prepared; slow down when idle or hidden
+function busy() {
+  const t = S.state && S.state.tools, u = S.state && S.state.update;
+  return S.probing || (t && t.busy) || (u && u.installing) || S.jobs.some((j) => j.status === "running");
+}
+async function loop() {
+  if (!document.hidden) await refresh();
+  setTimeout(loop, busy() ? 1000 : document.hidden ? 5000 : 2500);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+(function init() {
+  try { applyTheme(localStorage.getItem("yd-theme") || "dark"); } catch (e) { applyTheme("dark"); }
+  render(true, true); // the page appears at once; data fills in a moment later
   const u = $("#url"); if (u) u.focus();
+  refresh().then(() => { applyTheme(cfg().theme || "dark"); render(true); setTimeout(loop, 1000); });
 })();

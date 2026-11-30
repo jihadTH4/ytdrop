@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"syscall"
 	"unicode/utf16"
 )
@@ -106,7 +108,12 @@ func canPickFolder() bool { return true }
 
 const runKey = `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
 
+// autostartState caches the registry answer: 0 = not read yet, 1 = off, 2 = on.
+// The page asks every second, and starting reg.exe that often made the whole app sluggish.
+var autostartState atomic.Int32
+
 func setAutostart(on bool) error {
+	autostartState.Store(0)
 	if !on {
 		hidden(exec.Command("reg", "delete", runKey, "/v", "YTDrop", "/f")).Run()
 		return nil
@@ -119,11 +126,21 @@ func setAutostart(on bool) error {
 }
 
 func setAutostartPath(exe string) error {
+	defer autostartState.Store(0)
 	return hidden(exec.Command("reg", "add", runKey, "/v", "YTDrop", "/t", "REG_SZ", "/d", `"`+exe+`" --background`, "/f")).Run()
 }
 
 func getAutostart() bool {
-	return hidden(exec.Command("reg", "query", runKey, "/v", "YTDrop")).Run() == nil
+	if v := autostartState.Load(); v != 0 {
+		return v == 2
+	}
+	on := hidden(exec.Command("reg", "query", runKey, "/v", "YTDrop")).Run() == nil
+	if on {
+		autostartState.Store(2)
+	} else {
+		autostartState.Store(1)
+	}
+	return on
 }
 
 // ---------- installation ----------
@@ -164,7 +181,18 @@ func startDetached(exe string, args ...string) error {
 }
 
 // downloadsDir: the user's real Downloads folder (it can be moved to another drive).
+var (
+	downloadsOnce sync.Once
+	downloadsPath string
+)
+
+// downloadsDir asks Windows once (PowerShell takes about a second) and remembers the answer.
 func downloadsDir() string {
+	downloadsOnce.Do(func() { downloadsPath = findDownloadsDir() })
+	return downloadsPath
+}
+
+func findDownloadsDir() string {
 	out, err := runPS(`[Console]::OutputEncoding = [Text.Encoding]::UTF8
 (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path`)
 	if err == nil {
